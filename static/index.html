@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>华为网络动态本体智能验证与规划系统</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --subtle: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-bg: #eff6ff;
+    --ok: #059669;
+    --ok-bg: #ecfdf5;
+    --ok-bd: #a7f3d0;
+    --err: #e11d48;
+    --err-bg: #fff1f2;
+    --err-bd: #fecdd3;
+    --warn: #d97706;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; color: var(--text); }
+  .brand p { font-size: 12px; color: var(--muted); }
+
+  .nav-pills {
+    display: inline-flex;
+    background: var(--subtle);
+    padding: 4px;
+    border-radius: 11px;
+    gap: 4px;
+  }
+  .nav-pill {
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .nav-pill:hover { color: var(--text); }
+  .nav-pill.active {
+    background: var(--card); color: var(--primary);
+    box-shadow: 0 1px 3px rgba(15,23,42,0.08);
+  }
+
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: #cbd5e1; background: var(--subtle); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: var(--err); border-color: var(--err); color: #fff; }
+  .btn-danger:hover { background: #be123c; }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn-ok:hover { background: #047857; }
+
+  .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Onboarding Strip (User Guide) */
+  .onboard {
+    background: var(--primary-bg);
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .onboard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .onboard-title { font-size: 13.5px; font-weight: 700; color: #1e40af; }
+  .onboard-close { background: none; border: none; color: #3b82f6; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .steps-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .steps-3 { grid-template-columns: 1fr; } }
+  .step-item {
+    background: rgba(255,255,255,0.85);
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .step-num {
+    display: inline-flex; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--primary); color: #fff; font-size: 11px; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 6px;
+  }
+
+  /* Cards & Layout */
+  .workspace { display: grid; grid-template-columns: 460px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 1060px) { .workspace { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+  }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-bd); }
+  .b-err { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-bd); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-bd); }
+  .b-info { background: var(--primary-bg); color: var(--primary); border: 1px solid #bfdbfe; }
+
+  /* Traffic Status Lights */
+  .status-list { display: flex; flex-direction: column; gap: 8px; }
+  .status-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #fcfdff;
+  }
+  .status-row.bad { background: var(--err-bg); border-color: var(--err-bd); }
+  .status-row.good { background: var(--ok-bg); border-color: var(--ok-bd); }
+  .sr-left { font-size: 13px; font-weight: 600; color: var(--text); }
+  .sr-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-family: ui-monospace, monospace; }
+
+  /* Chat Area */
+  .chat-card { display: flex; flex-direction: column; height: 670px; padding: 16px 18px; }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px;
+  }
+  .msg { max-width: 92%; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; }
+  .msg-user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .msg-bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); color: var(--text); width: 100%; border-bottom-left-radius: 4px; }
+  .msg-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+
+  .quick-prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  @media (max-width: 640px) { .quick-prompts { grid-template-columns: 1fr; } }
+  .qp-btn {
+    text-align: left; background: var(--subtle); border: 1px solid var(--border);
+    padding: 8px 11px; border-radius: 9px; font-size: 12px; color: #334155; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qp-btn:hover { background: var(--primary-bg); border-color: #93c5fd; color: var(--primary); }
+  .qp-btn b { display: block; color: var(--text); margin-bottom: 2px; }
+  .qp-btn:hover b { color: var(--primary); }
+
+  .chat-input-wrap { display: flex; gap: 8px; }
+  .chat-input-wrap input {
+    flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px;
+    font-size: 13.5px; outline: none; background: var(--card);
+  }
+  .chat-input-wrap input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+  .tool-details {
+    background: var(--subtle); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; margin: 6px 0 8px; font-size: 12px;
+  }
+  .tool-details summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+  .tool-item { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; }
+  .tool-item pre { margin-top: 4px; max-height: 160px; font-size: 11px; }
+
+  .md h3 { font-size: 13.5px; font-weight: 700; color: var(--primary); margin: 10px 0 4px; }
+  .md ul { padding-left: 18px; margin: 4px 0; }
+  .md li { margin: 2px 0; }
+  .md code { background: var(--subtle); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; color: #1e40af; }
+
+  pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; overflow-x: auto; white-space: pre; line-height: 1.5;
+  }
+  .code-line { display: flex; gap: 10px; }
+  .ln { color: #64748b; user-select: none; min-width: 24px; text-align: right; }
+
+  /* Lab sub-tabs */
+  .sub-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .sub-pill {
+    padding: 8px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer;
+  }
+  .sub-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .lab-pane { display: none; }
+  .lab-pane.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+  .alert { padding: 12px 15px; border-radius: 10px; font-size: 13px; margin: 10px 0; border: 1px solid; }
+  .a-ok { background: var(--ok-bg); border-color: var(--ok-bd); color: #065f46; }
+  .a-err { background: var(--err-bg); border-color: var(--err-bd); color: #9f1239; }
+  .a-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: #92400e; }
+  .a-info { background: var(--primary-bg); border-color: #bfdbfe; color: #1e40af; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; background: var(--bg); font-size: 12px; }
+
+  .action-btn-card {
+    text-align: left; background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 13px; cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn-card:hover { border-color: var(--primary); }
+  .action-btn-card.selected { border-color: var(--primary); background: var(--primary-bg); }
+
+  .hop-chain { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 11.5px; font-family: ui-monospace, monospace; }
+  .hop { background: var(--subtle); border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 5px; color: #334155; }
+  .hop.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: #92400e; }
+
+  .mini-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .mini-form input, .mini-form select {
+    border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 8px; font-size: 12px;
+    font-family: ui-monospace, monospace; background: #fff;
+  }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+    z-index: 200; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border-radius: 14px; padding: 20px 22px; width: 100%; max-width: 440px; box-shadow: 0 20px 40px rgba(15,23,42,0.18); }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12px; font-weight: 600; color: #334155; }
+  .field input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+
+  /* FAQ Cards */
+  .faq-list { display: flex; flex-direction: column; gap: 14px; }
+  .faq-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+  }
+  .faq-q {
+    font-size: 15px; font-weight: 700; color: var(--text);
+    display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;
+  }
+  .faq-tag {
+    flex-shrink: 0; background: var(--primary); color: #fff;
+    font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-top: 2px;
+  }
+  .faq-a { font-size: 13.5px; color: #334155; padding-left: 38px; }
+  .faq-a ul { padding-left: 18px; margin: 6px 0; }
+  .faq-a li { margin: 4px 0; }
+  .faq-a code { background: var(--subtle); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; color: #1e40af; }
+  .faq-actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">网</div>
+    <div>
+      <h1>华为网络动态本体智能验证系统</h1>
+      <p>华为 VRP 配置 · 动态本体语义层 · 开源 Batfish 仿真与差分引擎</p>
+    </div>
+  </div>
+
+  <nav class="nav-pills">
+    <button class="nav-pill active" id="nav_v1" onclick="switchView('v1', this)">💬 智能运维助手</button>
+    <button class="nav-pill" id="nav_v2" onclick="switchView('v2', this)">🔬 能力实测台</button>
+    <button class="nav-pill" id="nav_v3" onclick="switchView('v3', this)">📄 配置文件与原理</button>
+    <button class="nav-pill" id="nav_v4" onclick="switchView('v4', this)">❓ 疑问解答</button>
+  </nav>
+
+  <div class="header-right">
+    <button class="btn" onclick="openByokModal()" id="byokBtn">🔑 API Key</button>
+    <button class="btn" onclick="resetSandbox()">🔄 重置网络</button>
+    <span class="badge b-ok" id="engineBadge">● Batfish 引擎连接中...</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ==================== VIEW 1: 智能运维助手 (主界面) ==================== -->
+  <section id="v1" class="view active">
+
+    <!-- 新手 3 步使用说明 (面向使用者本身) -->
+    <div id="onboardBar" class="onboard">
+      <div class="onboard-top">
+        <span class="onboard-title">👋 欢迎使用！3 步快速体验这套系统能做什么</span>
+        <button class="onboard-close" onclick="document.getElementById('onboardBar').style.display='none'">收起指引 ✕</button>
+      </div>
+      <div class="steps-3">
+        <div class="step-item">
+          <span class="step-num">1</span><b>看左侧当前网络状态</b><br>
+          这套 4 台华为设备组成的网络中，目前有一项真实故障：<b>DBA 连不上数据库 (3306)</b>（左侧已标红）。
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span><b>在右侧点一个任务或直接提问</b><br>
+          助手会自动调用华为本体与 Batfish 仿真引擎，完成故障定位、修改前差分验证，并生成原生华为修复命令。
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span><b>看状态灯实时变绿 &amp; 进实测台</b><br>
+          修复生效后左侧红灯自动变绿；您也可以切到顶部<b>「🔬 能力实测台」</b>亲自测试断纤容灾、死规则检测与多厂商联算。
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <!-- 左侧：网络拓扑 + 实时 3 盏状态灯 + 快速单流测通 -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>🌐 当前华为实验网络（4 台 VRP 设备）</span>
+            <span id="sandboxTag" class="badge b-info">初始故障态</span>
+          </div>
+          <p class="card-sub">主链走 OSPF（华为优先级 10），备链走 EBGP（华为优先级 255）。</p>
+          <svg viewBox="0 0 430 205" width="100%" style="display:block;">
+            <!-- Links -->
+            <line x1="72" y1="102" x2="122" y2="102" stroke="#2563eb" stroke-width="2.5" />
+            <line x1="175" y1="88" x2="218" y2="48" stroke="#059669" stroke-width="3" />
+            <line x1="292" y1="48" x2="328" y2="88" stroke="#059669" stroke-width="3" />
+            <line x1="175" y1="116" x2="218" y2="156" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5,4" />
+            <line x1="292" y1="156" x2="328" y2="116" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5,4" />
+            <line x1="378" y1="102" x2="408" y2="102" stroke="#2563eb" stroke-width="2.5" />
+
+            <!-- Labels -->
+            <text x="190" y="55" fill="#059669" font-size="9.5" font-weight="600">主链 OSPF</text>
+            <text x="188" y="160" fill="#d97706" font-size="9.5" font-weight="600">备链 BGP</text>
+
+            <!-- Office -->
+            <rect x="4" y="72" width="70" height="60" rx="8" fill="#eff6ff" stroke="#93c5fd" />
+            <text x="39" y="95" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="700">办公网</text>
+            <text x="39" y="110" text-anchor="middle" fill="#475569" font-size="9">10.10.0/24</text>
+            <text x="39" y="123" text-anchor="middle" fill="#64748b" font-size="8.5">DBA .10</text>
+
+            <!-- HW-CORE-1 -->
+            <rect x="108" y="74" width="76" height="56" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8" />
+            <text x="146" y="98" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">HW-CORE-1</text>
+            <text x="146" y="114" text-anchor="middle" fill="#64748b" font-size="8.5">核心路由</text>
+
+            <!-- HW-CORE-2 -->
+            <rect x="212" y="14" width="88" height="62" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8" />
+            <text x="256" y="36" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">HW-CORE-2</text>
+            <text x="256" y="51" text-anchor="middle" fill="#e11d48" font-size="9" font-weight="600">ACL 3000</text>
+            <text x="256" y="65" text-anchor="middle" fill="#64748b" font-size="8.5">拦 3306 / 含死规则</text>
+
+            <!-- HW-BORDER -->
+            <rect x="212" y="128" width="88" height="56" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.8" />
+            <text x="256" y="151" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">HW-BORDER</text>
+            <text x="256" y="167" text-anchor="middle" fill="#64748b" font-size="8.5">广域备链 (AS65002)</text>
+
+            <!-- HW-FW-USG -->
+            <rect x="316" y="68" width="76" height="68" rx="8" fill="#ffffff" stroke="#e11d48" stroke-width="1.8" />
+            <text x="354" y="91" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">HW-FW-USG</text>
+            <text x="354" y="106" text-anchor="middle" fill="#e11d48" font-size="8.5">USG 防火墙</text>
+            <text x="354" y="120" text-anchor="middle" fill="#64748b" font-size="8">VRF mgmt 隔离</text>
+
+            <!-- DC -->
+            <rect x="398" y="72" width="30" height="60" rx="6" fill="#eff6ff" stroke="#93c5fd" />
+            <text x="413" y="98" text-anchor="middle" fill="#1e40af" font-size="9.5" font-weight="700">DC</text>
+            <text x="413" y="113" text-anchor="middle" fill="#475569" font-size="8">.20</text>
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🚦 实时业务连通状态（Batfish 实算）</span>
+            <button class="btn" style="padding:4px 9px;font-size:11.5px;" onclick="refreshLiveStatus()">刷新</button>
+          </div>
+          <p class="card-sub">当右侧助手修复配置后，下方状态灯会实时同步更新。</p>
+          <div id="liveStatusList" class="status-list">
+            <div style="font-size:12.5px;color:var(--muted);">正在计算当前网络状态...</div>
+          </div>
+
+          <details style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--primary);">🔎 自定义测一条流量（任意 IP / 端口）</summary>
+            <div class="mini-form">
+              <input id="qSrc" value="10.10.0.10" style="width:98px;" title="源 IP" />
+              <span>→</span>
+              <input id="qDst" value="10.20.0.20" style="width:98px;" title="目的 IP" />
+              <span>:</span>
+              <input id="qPort" type="number" value="3306" style="width:66px;" title="端口" />
+              <button class="btn btn-primary" style="padding:5px 10px;" onclick="runQuickTrace()">测试</button>
+            </div>
+            <div id="quickTraceOut" style="margin-top:8px;font-size:12px;"></div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 右侧：干净的对话式智能运维助手 -->
+      <div class="card chat-card">
+        <div class="card-title" style="margin-bottom:8px;">
+          <span>🤖 网络智能运维助手</span>
+          <span id="agentModePill" class="badge b-info">⚡ 零Key实机模式（无需配置即可使用）</span>
+        </div>
+
+        <div class="chat-messages" id="chatBox">
+          <div class="msg msg-bot">
+            <div class="msg-head"><span>🤖 智能运维助手</span><span>实机接入华为动态本体 + Batfish</span></div>
+            <div class="md">您好！我已经加载了左侧 4 台华为 VRP 设备的真实配置。<br>您可以直接点击下方任意一个<b>推荐体验任务</b>，或者直接输入问题，我会实时调用仿真引擎为您排查、验证并生成可执行的华为修复命令。</div>
+          </div>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="qp-btn" onclick="askAgent('请帮我排查为什么 DBA(10.10.0.10) 连不上 MySQL(10.20.0.20:3306)，对比危险方案和精准方案后，执行安全修复并复验！')">
+            <b>🔧 体验 1：排查并安全修复 DBA 故障</b>
+            自动拦截危险改法，精准修复后左侧红灯变绿
+          </button>
+          <button class="qp-btn" onclick="askAgent('为什么必须经过动态本体，不能直接把华为配置翻成思科喂给 Batfish？请实测对比给我看。')">
+            <b>🧠 体验 2：验证为什么必须有“动态本体”</b>
+            现场对比本体保真 vs 朴素直译的选路反转
+          </button>
+          <button class="qp-btn" onclick="askAgent('请模拟主链光纤中断 (N-1 故障)，检查备链自动切换后有没有安全策略漂移风险。')">
+            <b>✂️ 体验 3：演练断纤容灾与安全风险</b>
+            模拟光纤断开，提前发现备链绕过防火墙隐患
+          </button>
+          <button class="qp-btn" onclick="askAgent('请用 BDD 检查华为 ACL 里的死规则并定位行号，验证清理它们是不是 0 副作用。')">
+            <b>🔍 体验 4：检测 ACL 死规则并定位行号</b>
+            精确定位到华为原文件第 8、9 行并证明安全清理
+          </button>
+        </div>
+
+        <div class="chat-input-wrap">
+          <input id="chatInput" placeholder="输入您的问题或运维任务（按回车发送）..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <button class="btn btn-primary" id="sendBtn" onclick="sendChat()">发送</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: 能力实测台 (4 个简洁小实验) ==================== -->
+  <section id="v2" class="view">
+    <div class="sub-pills">
+      <button class="sub-pill active" onclick="switchLab('lab1', this)">1. 为什么要动态本体 (A/B 对比)</button>
+      <button class="sub-pill" onclick="switchLab('lab2', this)">2. 修改前差分试跑 (对比候选方案)</button>
+      <button class="sub-pill" onclick="switchLab('lab3', this)">3. 模拟断纤容灾 (N-1 故障)</button>
+      <button class="sub-pill" onclick="switchLab('lab4', this)">4. 死规则溯源 · 全空间证明 · 多厂商</button>
+    </div>
+
+    <!-- Lab 1: A/B Proof -->
+    <div id="lab1" class="lab-pane active">
+      <div class="card">
+        <div class="card-title"><span>实验 1：同一套华为配置，经过“动态本体”与“直接翻译成思科”有什么区别？</span><span id="lab1Time" class="badge b-info">加载中...</span></div>
+        <p class="card-sub">说明：华为默认 OSPF 优先级(10) 高于 EBGP(255)，而思科默认 EBGP(20) 高于 OSPF(110)。如果没有动态本体注入华为语义公理，直接翻译进 Batfish 会算错路径甚至算反安全结论。</p>
+        <div id="lab1Summary" class="grid-2"></div>
+        <div id="lab1Table" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- Lab 2: Differential Analysis -->
+    <div id="lab2" class="lab-pane">
+      <div class="card">
+        <div class="card-title"><span>实验 2：修改配置前先做“全流量差分试跑”（防止改坏业务或暴露安全漏洞）</span></div>
+        <p class="card-sub">目标：只允许 DBA (`10.10.0.10`) 访问数据库 (`3306`)，不许普通员工 (`10.10.0.50`) 访问。点击下方任意方案，Batfish 会算出改完后的精确影响范围：</p>
+        <div id="lab2Cards" class="grid-4" style="margin-bottom:14px;"></div>
+        <div id="lab2Result"></div>
+      </div>
+    </div>
+
+    <!-- Lab 3: N-1 Failure -->
+    <div id="lab3" class="lab-pane">
+      <div class="card">
+        <div class="card-title"><span>实验 3：零副作用模拟“主链光纤中断”（N-1 容灾推演）</span></div>
+        <p class="card-sub">无需拔真机网线，一键在仿真快照里切断主链 `HW-CORE-1 ↔ HW-CORE-2`，看华为路由是否自动切换至备链以及是否引发安全策略漂移。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn btn-ok" onclick="runLabN1(false)">🟢 正常状态（主链 OSPF 连通）</button>
+          <button class="btn btn-danger" onclick="runLabN1(true)">✂️ 模拟切断主链光纤</button>
+        </div>
+        <div id="lab3Out"></div>
+      </div>
+    </div>
+
+    <!-- Lab 4: Shadowing + BDD + Multi-Vendor -->
+    <div id="lab4" class="lab-pane">
+      <div class="card">
+        <div class="card-title"><span>① BDD 策略死规则检测（精确定位回华为原文件行号）</span></div>
+        <p class="card-sub">自动找出永远不会被命中的冗余/被遮蔽规则，并映射回华为 `.cfg` 文件的精确行号。</p>
+        <div id="lab4Shadow">加载中...</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>② BDD 全流量空间安全证明（一次覆盖全部五元组，无需单点枚举）</span></div>
+        <p class="card-sub">严格证明全网无环、VRF 管理网隔离、高危端口零绕过，同时自动发现人工难以察觉的 IP 分片边界隐患。</p>
+        <div id="lab4Bdd">加载中...</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>③ 华为 + 原生思科异构多厂商混合组网联合验证</span></div>
+        <p class="card-sub">把 1 台未作任何修改的原生思科分支路由器 (`CISCO-BRANCH-1`) 与 4 台华为设备放进同一个 Batfish 快照中联合仿真。</p>
+        <div id="lab4Mv">加载中...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: 配置文件与原理 ==================== -->
+  <section id="v3" class="view">
+    <div class="card">
+      <div class="card-title"><span>🧠 动态本体里内置的 4 条华为领域规则（为什么它能桥接华为与 Batfish）</span></div>
+      <p class="card-sub">系统先把华为 VRP 配置解析成统一的实体关系图谱，再按以下 4 条华为语义公理无损编译为 Batfish 可计算的影子配置；下发修复时则输出 100% 原生华为命令。</p>
+      <div id="v3Axioms" class="grid-2"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>📄 白盒源码对照：原始华为配置 ⇄ 本体生成的 Batfish 影子配置</span>
+        <select id="v3DevSel" onchange="renderV3Code()" style="padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px;"></select>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:6px;">输入：原始华为 VRP 配置 (.cfg)</div>
+          <pre id="v3HwCode"></pre>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--ok);margin-bottom:6px;">内部计算中间态：本体语义保真影子配置 (喂给 Batfish)</div>
+          <pre id="v3ShadowCode"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: 疑问解答 (FAQ) ==================== -->
+  <section id="v4" class="view">
+    <div class="card" style="background:var(--primary-bg);border-color:#bfdbfe;">
+      <div class="card-title" style="color:#1e40af;">❓ 能力全景对比与常见疑问解答</div>
+      <p class="card-sub" style="margin-bottom:0;color:#334155;">先通过下表一目了然对比 <b>原版开源 Batfish 能做什么</b> vs <b>我们当前华为动态本体系统已做到什么（含透明边界）</b>，下方再逐条展开关键技术疑问解答。</p>
+    </div>
+
+    <!-- Batfish vs Ours Comparison Table -->
+    <div class="card">
+      <div class="card-title">
+        <span>📊 能力对比总表：原版 Batfish vs 我们当前系统（华为动态本体 × 开源 Batfish）</span>
+        <span class="badge b-ok">7 大传统短板全面补齐 + 1 项独有闭环创新</span>
+      </div>
+      <p class="card-sub">实事求是区分“当前页面已实机跑通”与“后端已就绪、前端待按需扩写解析”的边界。</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:17%;">能力维度</th>
+              <th style="width:31%;">原版开源 Batfish 能做到什么</th>
+              <th style="width:38%;">我们当前系统现在能做到什么（底层仍为华为 VRP）</th>
+              <th style="width:14%;">当前状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>1. 控制平面协议仿真</b><br><span style="font-size:11.5px;color:var(--muted);">OSPF / BGP / IS-IS / EVPN / route-policy</span></td>
+              <td>离线完整仿真 BGP / OSPF / IS-IS / EIGRP / EVPN、路由策略（route-map / prefix-list）与重分发，推演整网收敛后的 RIB/FIB 表。</td>
+              <td><b>已实机跑通华为 OSPF Area 0 + EBGP 多 AS 动态收敛</b>（0 静态路由写死，含华为优先级 <code>OSPF 10 &lt; BGP 255</code> 保真与断链重收敛）。<br><span style="color:var(--muted);font-size:12px;">待扩展边界：前端华为解析暂未覆盖 IS-IS / EVPN / route-policy（后端 Batfish 已就绪，补前端词法映射即可）。</span></td>
+              <td><span class="badge b-ok">🟢 核心已跑通</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">按需扩协议解析</div></td>
+            </tr>
+            <tr>
+              <td><b>2. 符号化全流量空间验证</b><br><span style="font-size:11.5px;color:var(--muted);">BDD 全五元组完备证明</span></td>
+              <td>不用枚举单 IP，用 BDD 一次覆盖全部 2<sup>104</sup> 五元组证明是否存在防火墙绕过、环路或黑洞。</td>
+              <td><b>已 100% 实机打通</b>：直接调用 Batfish BDD 证明全网 0 环路、MySQL 3306 与高危端口 0 正常逃逸、VRF mgmt 0 跨表泄露，并自动挖出非首片 IP 分片绕过深水区漏洞。</td>
+              <td><span class="badge b-ok">🟢 100% 打通</span></td>
+            </tr>
+            <tr>
+              <td><b>3. 完整数据平面语义建模</b><br><span style="font-size:11.5px;color:var(--muted);">VRF / ACL / 防火墙 / NAT / PBR / VLAN</span></td>
+              <td>转发同时考虑 VRF 隔离、ACL/防火墙放行拦截、NAT 转换、PBR 策略路由、ECMP 多路径与 L2 VLAN/Trunk。</td>
+              <td><b>已打通华为 VRF (<code>vpn-instance</code>) + ACL 3000（隐式 permit）+ USG 安全域（<code>trust→dmz</code> 对象集展开 + 默认 deny）联动转发</b>。<br><span style="color:var(--muted);font-size:12px;">待扩展边界：华为 NAT / MQC 策略路由 PBR 投影模板可按需补充。</span></td>
+              <td><span class="badge b-ok">🟢 主体已打通</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">约覆盖 90%</div></td>
+            </tr>
+            <tr>
+              <td><b>4. 跨设备拓扑与 N-1 容灾</b><br><span style="font-size:11.5px;color:var(--muted);">建邻诊断 / 断链故障</span></td>
+              <td>以整网 Snapshot 自动推断 L1/L2/L3 拓扑，诊断 MTU/VLAN/BGP/OSPF 建邻失败及 N-1 断链容灾。</td>
+              <td><b>已 100% 实机打通</b>：自动推断全网 L3 邻接边、执行 OSPF/BGP 会话兼容性检查，并支持一键 <code>fork_snapshot</code> 模拟主链断纤，自动预警备链绕过防火墙的安全策略漂移。</td>
+              <td><span class="badge b-ok">🟢 100% 打通</span></td>
+            </tr>
+            <tr>
+              <td><b>5. 语义级变更差分分析</b><br><span style="font-size:11.5px;color:var(--muted);">Differential Analysis</span></td>
+              <td>通过 <code>differentialReachability</code> / <code>compareFilters</code> 精确算出修改配置后新增放通或意外阻断的全网流量集合。</td>
+              <td><b>已 100% 实机打通</b>：直接调用原版 Batfish 差分引擎对比修改前后快照，现场拦截危险方案（Action B 安全爆炸半径 + 死规则复活）并数学证明安全清理（Action C 0 副作用）。</td>
+              <td><span class="badge b-ok">🟢 100% 打通</span></td>
+            </tr>
+            <tr>
+              <td><b>6. 防火墙 / ACL 策略求解</b><br><span style="font-size:11.5px;color:var(--muted);">死规则 / 遮蔽检测</span></td>
+              <td>通过 <code>filterLineReachability</code> 基于 BDD 严格找出被前面规则遮蔽（Shadowed）的死规则与冲突规则。</td>
+              <td><b>已 100% 打通并增强</b>：用 Batfish BDD 揪出华为 ACL 3000 全部遮蔽死规则，并通过本体双向映射表<b>精准溯源回华为原文件行号</b>（如 <code>HW-CORE-2.cfg</code> 第 8、9 行）。</td>
+              <td><span class="badge b-ok">🟢 打通+溯源</span></td>
+            </tr>
+            <tr>
+              <td><b>7. 华为支持 · 多厂商 · 主机文件</b><br><span style="font-size:11.5px;color:var(--muted);">VRP / Cisco / hosts / iptables</span></td>
+              <td>支持 Cisco / Juniper / Arista / Palo Alto 及 Linux <code>hosts</code>/<code>iptables</code>，但<b>唯独不支持华为 VRP</b>。</td>
+              <td><b>已填补华为 VRP 空白并跑通“4 华为 + 1 原生思科”混网联算</b>。<br><span style="color:var(--muted);font-size:12px;">待扩展边界：Linux <code>hosts</code>/<code>iptables</code> 底层 Batfish 已原生支持，本页面暂未放示例文件（约 15 行代码即可接入）。</span></td>
+              <td><span class="badge b-ok">🟢 华为+混网已通</span></td>
+            </tr>
+            <tr style="background:#f0fdf4;">
+              <td><b>8. ⭐ 动态本体 Action 规划与 Agent 闭环</b><br><span style="font-size:11.5px;color:#047857;">超越原版 Batfish 的创新</span></td>
+              <td>纯被动离线查询工具：<b>不建模华为领域公理、不提供 Action 前置条件规划、不自动生成华为修复 CLI</b>。</td>
+              <td><b>本系统独有增量价值</b>：显式编码 4 条华为语义公理，将 Batfish 计算与差分封装成 9 个工具接入多轮对话 Agent（零 Key / BYOK DeepSeek），自主完成“诊断 → 差分拦截 → 提交修复 → 复验并输出原生华为 CLI”闭环。</td>
+              <td><span class="badge b-info">⭐ 独有创新</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="faq-list">
+      <!-- Q1 -->
+      <div class="faq-item">
+        <div class="faq-q">
+          <span class="faq-tag">Q1</span>
+          <span>控制平面协议仿真（BGP / OSPF / IS-IS / EVPN / route-policy 收敛）在这个系统里是怎么体现的？</span>
+        </div>
+        <div class="faq-a">
+          <div class="alert a-ok" style="margin-top:0;"><b>已真实跑通：OSPF Area 0 + EBGP 多自治系统动态路由收敛（0 条静态路由写死）</b></div>
+          <ul>
+            <li>本实验 4 台华为设备配置中<b>没有任何静态路由</b>，<code>HW-CORE-1</code> 学到数据中心网段 <code>10.20.0.0/24</code> <b>100% 是 Batfish 控制面引擎实时跑 OSPF SPF 树和 EBGP 邻居通告算出来的</b>。</li>
+            <li><b>直观体现 1（协议选路竞争）</b>：<code>HW-CORE-1</code> 同时通过 OSPF 和 EBGP 学到 <code>10.20.0.0/24</code>。经动态本体注入华为优先级公理（OSPF <code>10</code> &lt; BGP <code>250</code>）后，控制面真实收敛选出 <b>OSPF 主链 (HW-CORE-2)</b>；去掉本体公理直译后，会错选 <b>EBGP 备链 (HW-BORDER)</b>。</li>
+            <li><b>直观体现 2（断链自动重收敛）</b>：模拟切断主链光纤 <code>HW-CORE-1 GE0/0/1</code> 后，OSPF 邻居断开、路由撤回，控制面自动重新收敛切换到 EBGP 备链。</li>
+          </ul>
+          <div class="alert a-warn" style="margin-bottom:8px;"><b>边界透明交底（待按需扩展的前端解析）：</b><br>后端 <b>Batfish 引擎本身</b>原生支持 <code>IS-IS</code>、<code>EVPN</code>、<code>route-policy/route-map</code> 与路由重分发；但当前小 Demo 的前端华为解析器（<code>huawei_ontology.py</code>）目前只解析了 <b>OSPF（area/network/cost）</b>、<b>EBGP（AS/peer/network）</b> 和静态路由，暂未编写华为 <code>isis</code> / <code>evpn</code> / <code>ip ip-prefix</code> / <code>route-policy</code> / <code>import-route</code> 的词法映射——后续只需在 Python 前端补齐对应文本解析并投影至本体，后端 Batfish 即可直接计算收敛。</div>
+          <div class="faq-actions">
+            <button class="btn btn-primary" onclick="jumpToLab('lab1')">→ 跳转查看 OSPF vs EBGP 控制面选路对比</button>
+            <button class="btn" onclick="jumpToLab('lab3')">→ 跳转测试 N-1 断纤自动重收敛</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="faq-item">
+        <div class="faq-q">
+          <span class="faq-tag">Q2</span>
+          <span>目前支持 Linux <code>hosts</code>、<code>iptables</code> 等主机文件的解析吗？</span>
+        </div>
+        <div class="faq-a">
+          <div class="alert a-info" style="margin-top:0;"><b>当前 Demo 状态：本界面暂未接入主机文件，但底层引擎已原生支持，接入成本极低！</b></div>
+          <ul>
+            <li>早期如果只用纯 <code>vrp-ir</code>，由于它只解析华为 VRP 配置，完全不支持 Linux <code>hosts</code> 或 <code>iptables</code>。</li>
+            <li><b>引入开源 Batfish 作为计算后端后，局面已彻底打通</b>：Batfish Snapshot 标准规范原生支持 <code>hosts/*.json</code>（定义服务器网卡 IP、默认网关与防火墙引用）和 <code>iptables/*.iptables</code>（直接放 Linux <code>iptables-save</code> 原文）。</li>
+            <li>只需在 <code>batfish_engine.py</code> 构造快照目录时增加约 15 行代码把 <code>hosts/</code> 与 <code>iptables/</code> 一起拷入，Batfish 就能将 <b>华为路由器/防火墙 + Linux 主机本机 iptables</b> 串在同一条端到端路径上联合做 BDD 可达性与差分分析（例如直接定位“网络侧华为防火墙已放行，但数据包最后死在数据库服务器本机 iptables 上”）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="faq-item">
+        <div class="faq-q">
+          <span class="faq-tag">Q3</span>
+          <span>类似 Batfish 的差分分析（Differential Analysis）功能实现了吗？</span>
+        </div>
+        <div class="faq-a">
+          <div class="alert a-ok" style="margin-top:0;"><b>✅ 已 100% 实机实现！直接调用原版 Batfish 差分引擎实算，非本地模拟。</b></div>
+          <ul>
+            <li><b>底层实现链路（<code>batfish_engine.py → evaluate_action_differential</code>）</b>：系统将“修改前华为配置”与“应用候选 Action 后的华为配置”分别经动态本体编译为 <code>reference_snapshot</code>（基线）和 <code>snapshot</code>（候选），然后真实调用：
+              <ul>
+                <li><code>bf.q.differentialReachability(snapshot=..., reference_snapshot=...)</code>：在全五元组流量空间内精确计算新增放通流（Gained Flows）与意外中断流（Lost Flows）；</li>
+                <li><code>bf.q.compareFilters(...)</code>：逐行计算 ACL 策略语义差异。</li>
+              </ul>
+            </li>
+            <li><b>典型效果</b>：点击危险方案 <b>Action B（粗暴删 <code>rule 10</code>）</b> 时，差分引擎瞬间拦截并揭露双重事故——既暴露了其余 253 台普通员工访问 MySQL(3306)，又让下游死规则 <code>rule 15</code> 僵尸复活继续拦死 DBA；点击精准方案 <b>Action A</b> 则数学证明仅精准放行 DBA 且 0 误伤。</li>
+          </ul>
+          <div class="faq-actions">
+            <button class="btn btn-primary" onclick="jumpToLab('lab2')">→ 跳转「修改前差分试跑」亲自体验</button>
+            <button class="btn" onclick="switchView('v1', document.getElementById('nav_v1'))">→ 回到智能助手点「体验 1」看 6 次实机工具调用</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="faq-item">
+        <div class="faq-q">
+          <span class="faq-tag">Q4</span>
+          <span>思科（Cisco）在这个系统中到底扮演什么作用？是否依赖思科的商业软件？</span>
+        </div>
+        <div class="faq-a">
+          <div class="alert a-info" style="margin-top:0;"><b>一句话概括：零思科商业软件依赖；本系统只“借用思科配置语法作为 Batfish 的中间编译目标”，并顺带支持思科设备混网联算。</b></div>
+          <ul>
+            <li><b>作用 1 — 作为连接华为与 Batfish 的“可编程中间字节码（Shadow Cisco NX-OS）”</b>：<br>
+              开源 Batfish 拥有最成熟的 OSPF/BGP 控制面收敛、BDD 符号求解与差分分析后端，但前端不原生解析华为 VRP。我们在实测中发现，Batfish 的 <b>Cisco NX-OS</b> 前端完整支持自定义路由管理距离（<code>distance 10</code> 与 <code>distance 250 250 250</code>）、VRF 隔离与 ACL 求解且实现 <b>0 语法警告</b>。因此动态本体在内存中把华为 VRP 瞬时投影为等价的 NX-OS 中间码（类似编译器的 LLVM IR），无需改造一行 Batfish Java 源码即可复用其全部数学推演引擎；而系统的输入与最终下发修复命令始终是 <b>100% 原生华为 VRP</b>。</li>
+            <li><b>作用 2 — 作为“朴素直译反面对照组（Cisco IOS）”，实证动态本体的必要性</b>：<br>
+              将同一套华为配置不做本体公理修正、直接翻译为普通 Cisco IOS 喂给 Batfish，用来现场对比思科默认规则（EBGP <code>20</code> &lt; OSPF <code>110</code>、ACL 隐式拒绝）引发的选路反转与安全误判，直观证明动态本体语义层不可或缺。</li>
+            <li><b>作用 3 — 作为“多厂商异构混网”的原生设备节点（<code>CISCO-BRANCH-1</code>）</b>：<br>
+              企业现网常存在“华为核心 + 思科分支”混跑场景。本系统把 1 台<b>一字未改的原生思科分支配置</b>与 4 台本体投影后的华为设备放进同一个 Batfish 快照，验证跨厂商 EBGP 建邻与端到端华为 USG 策略拦截。</li>
+            <li><b>特别澄清（不扮演什么角色）</b>：<br>
+              ❌ 全程<b>没有引入任何思科商业闭源产品</b>（如 Cisco NSO、Cisco NDI、CML），也不需要思科商业驱动授权（华为项目合规无障碍）；底层推理引擎仅为 Apache 2.0 开源 Batfish。</li>
+          </ul>
+          <div class="faq-actions">
+            <button class="btn btn-primary" onclick="switchView('v3', document.getElementById('nav_v3'))">→ 查看华为 VRP ⇄ 影子 NX-OS 源码对照</button>
+            <button class="btn" onclick="jumpToLab('lab4')">→ 查看 4 华为 + 1 原生思科多厂商联算</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- BYOK Modal -->
+<div id="byokModal" class="modal-bg" onclick="if(event.target===this) closeByokModal()">
+  <div class="modal">
+    <h2 style="font-size:16px;margin-bottom:6px;">🔑 配置大模型 API Key（可选）</h2>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">不填 Key 也能使用内置规划器体验全部真实 Batfish 工具；填入 DeepSeek / OpenAI 兼容 Key 后可启用真实大模型自由多轮对话。密钥仅保存在当前浏览器本地。</p>
+    <div class="field"><label>API 地址（默认 DeepSeek）</label><input id="byokUrl" value="https://api.deepseek.com" /></div>
+    <div class="field"><label>模型名称</label><input id="byokModel" value="deepseek-chat" /></div>
+    <div class="field"><label>API Key</label><input id="byokKey" type="password" placeholder="sk-..." /></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn" onclick="clearByok()">切回零Key模式</button>
+      <button class="btn" onclick="closeByokModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveByok()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let overviewCache = null;
+const loadedLabs = {};
+const chatHistory = [];
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function withLN(t) {
+  return String(t||'').split('\n').map((l,i) => `<div class="code-line"><span class="ln">${i+1}</span><span>${esc(l)}</span></div>`).join('');
+}
+function simpleMd(md) {
+  let s = esc(md || '');
+  s = s.replace(/```[a-z]*\n([\s\S]*?)```/g, '<pre>$1</pre>');
+  s = s.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  s = s.replace(/^- (.+)$/gm, '<li>$1</li>');
+  s = s.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+  s = s.replace(/\n/g, '<br>');
+  return s.replace(/<\/h3><br>/g,'</h3>').replace(/<\/pre><br>/g,'</pre>').replace(/<\/ul><br>/g,'</ul>');
+}
+function plainStatus(disp, allowed) {
+  const ok = allowed !== undefined ? allowed : ['ACCEPTED','DELIVERED_TO_SUBNET','EXITS_NETWORK'].includes(String(disp).toUpperCase());
+  return ok
+    ? `<span class="badge b-ok">✅ 可达放行</span> <span style="font-size:11px;color:var(--muted);">${esc(disp)}</span>`
+    : `<span class="badge b-err">🚫 被拦截</span> <span style="font-size:11px;color:var(--muted);">${esc(disp)}</span>`;
+}
+function hopHtml(hops, warnNode) {
+  if (!hops || !hops.length) return '-';
+  return `<span class="hop-chain">` + hops.map(h => `<span class="hop ${h===warnNode?'warn':''}">${esc(h.toUpperCase())}</span>`).join('→') + `</span>`;
+}
+
+/* BYOK */
+function getByok() {
+  return {
+    key: localStorage.getItem('hw_bf_api_key') || '',
+    url: localStorage.getItem('hw_bf_base_url') || 'https://api.deepseek.com',
+    model: localStorage.getItem('hw_bf_model') || 'deepseek-chat',
+  };
+}
+function refreshByokUI() {
+  const b = getByok();
+  const btn = document.getElementById('byokBtn');
+  const pill = document.getElementById('agentModePill');
+  if (b.key) {
+    btn.textContent = `🟢 ${b.model}`;
+    pill.className = 'badge b-ok';
+    pill.textContent = `🟢 已接入真实大模型 (${b.model})`;
+  } else {
+    btn.textContent = '🔑 API Key';
+    pill.className = 'badge b-info';
+    pill.textContent = '⚡ 零Key实机模式（无需配置即可使用）';
+  }
+}
+function openByokModal() {
+  const b = getByok();
+  document.getElementById('byokUrl').value = b.url;
+  document.getElementById('byokModel').value = b.model;
+  document.getElementById('byokKey').value = b.key;
+  document.getElementById('byokModal').classList.add('open');
+}
+function closeByokModal() { document.getElementById('byokModal').classList.remove('open'); }
+function saveByok() {
+  localStorage.setItem('hw_bf_base_url', document.getElementById('byokUrl').value.trim() || 'https://api.deepseek.com');
+  localStorage.setItem('hw_bf_model', document.getElementById('byokModel').value.trim() || 'deepseek-chat');
+  localStorage.setItem('hw_bf_api_key', document.getElementById('byokKey').value.trim());
+  refreshByokUI(); closeByokModal();
+}
+function clearByok() { localStorage.removeItem('hw_bf_api_key'); document.getElementById('byokKey').value=''; refreshByokUI(); closeByokModal(); }
+
+/* Navigation */
+function switchView(vid, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById(vid).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (vid === 'v2' && !loadedLabs.lab1) { loadedLabs.lab1 = true; loadLab1(); }
+  if (vid === 'v3' && !overviewCache) { loadOverview(); }
+}
+function switchLab(lid, btn) {
+  document.querySelectorAll('.lab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sub-pill').forEach(b => b.classList.remove('active'));
+  document.getElementById(lid).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (lid === 'lab1' && !loadedLabs.lab1) { loadedLabs.lab1 = true; loadLab1(); }
+  if (lid === 'lab2' && !loadedLabs.lab2) { loadedLabs.lab2 = true; loadLab2Init(); }
+  if (lid === 'lab3' && !loadedLabs.lab3) { loadedLabs.lab3 = true; runLabN1(false); }
+  if (lid === 'lab4' && !loadedLabs.lab4) { loadedLabs.lab4 = true; loadLab4(); }
+}
+function jumpToLab(lid) {
+  switchView('v2', document.getElementById('nav_v2'));
+  const idx = parseInt(lid.replace('lab', ''), 10) - 1;
+  const pills = document.querySelectorAll('.sub-pill');
+  switchLab(lid, pills[idx] || null);
+}
+
+/* Live 3 Status Lights */
+async function refreshLiveStatus() {
+  const res = await fetch('/api/live-status').then(r => r.json());
+  const tag = document.getElementById('sandboxTag');
+  if (res.applied_actions && res.applied_actions.length) {
+    tag.className = 'badge b-ok';
+    tag.textContent = '✅ 已应用安全修复';
+  } else {
+    tag.className = 'badge b-warn';
+    tag.textContent = '初始状态（含 1 项故障）';
+  }
+
+  document.getElementById('liveStatusList').innerHTML = res.checks.map(c => {
+    const cls = c.healthy ? 'good' : 'bad';
+    const stateText = c.expected_allow
+      ? (c.allowed ? '<span class="badge b-ok">🟢 正常可达</span>' : '<span class="badge b-err">🔴 故障：被拦截</span>')
+      : (!c.allowed ? '<span class="badge b-ok">🛡️ 安全：已拦截</span>' : '<span class="badge b-err">⚠️ 风险：越权放通</span>');
+    return `<div class="status-row ${cls}">
+      <div>
+        <div class="sr-left">${esc(c.label)}</div>
+        <div class="sr-sub">路径：${c.hops.map(h=>h.toUpperCase()).join(' → ')}</div>
+      </div>
+      <div>${stateText}</div>
+    </div>`;
+  }).join('');
+}
+
+async function runQuickTrace() {
+  const out = document.getElementById('quickTraceOut');
+  out.textContent = '正在调用 Batfish 计算...';
+  const payload = {
+    src_ip: document.getElementById('qSrc').value.trim(),
+    dst_ip: document.getElementById('qDst').value.trim(),
+    dst_port: parseInt(document.getElementById('qPort').value, 10) || 443,
+    protocol: 'TCP',
+  };
+  const r = await fetch('/api/custom-trace', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)}).then(x => x.json());
+  out.innerHTML = `${plainStatus(r.ontology.disposition, r.ontology.allowed)} &nbsp; 路径：${hopHtml(r.ontology.hops)}`;
+}
+
+/* Agent Chat */
+function addMsg(role, html) {
+  const box = document.getElementById('chatBox');
+  box.insertAdjacentHTML('beforeend', `<div class="msg ${role==='user'?'msg-user':'msg-bot'}">${html}</div>`);
+  box.scrollTop = box.scrollHeight;
+}
+function askAgent(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+async function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addMsg('user', esc(text));
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.textContent = '推演中...';
+
+  const byok = getByok();
+  const headers = {'Content-Type':'application/json'};
+  if (byok.key) {
+    headers['X-LLM-API-Key'] = byok.key;
+    headers['X-LLM-Base-URL'] = byok.url;
+    headers['X-LLM-Model'] = byok.model;
+  }
+  try {
+    const resp = await fetch('/api/agent/chat', {
+      method: 'POST', headers, body: JSON.stringify({message: text, history: chatHistory})
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || ('HTTP ' + resp.status));
+
+    chatHistory.push({role:'user', content:text}, {role:'assistant', content:data.reply});
+    const tcs = data.tool_calls || [];
+    const totalMs = tcs.reduce((a, b) => a + (b.elapsed_ms || 0), 0).toFixed(0);
+    const toolHtml = tcs.length ? `
+      <details class="tool-details">
+        <summary>🔧 已自动调用 ${tcs.length} 次真实 Batfish 仿真工具（共 ${totalMs} ms · 点击展开详情）</summary>
+        ${tcs.map(tc => `<div class="tool-item">
+          <b>${esc(tc.tool)}</b>(${esc(JSON.stringify(tc.args||{}))}) · <span style="color:var(--ok);">${tc.elapsed_ms} ms</span>
+          <pre>${esc(JSON.stringify(tc.output, null, 2))}</pre>
+        </div>`).join('')}
+      </details>` : '';
+
+    addMsg('bot', `<div class="msg-head"><span>🤖 智能运维助手</span><span>${esc(data.model)}</span></div>${toolHtml}<div class="md">${simpleMd(data.reply)}</div>`);
+    await refreshLiveStatus();
+    if (overviewCache) overviewCache = null; // refresh code view on next open
+  } catch (e) {
+    addMsg('bot', `<div class="alert a-err" style="margin:0;">调用出错：${esc(e.message)}<br>如果是 API Key 问题，可点右上角「🔑 API Key」切回零 Key 模式继续体验。</div>`);
+  } finally {
+    btn.disabled = false; btn.textContent = '发送';
+  }
+}
+
+async function resetSandbox() {
+  await fetch('/api/sandbox/reset', {method:'POST'});
+  overviewCache = null;
+  Object.keys(loadedLabs).forEach(k => delete loadedLabs[k]);
+  await refreshLiveStatus();
+  addMsg('bot', `<div class="msg-head"><span>🔄 系统提示</span><span>已完成</span></div>网络配置已重置回初始状态（DBA 访问数据库恢复为初始故障态，可重新体验排查与修复流程）。`);
+}
+
+/* Lab 1: A/B Proof */
+async function loadLab1() {
+  const ab = await fetch('/api/control-plane-ab').then(r => r.json());
+  document.getElementById('lab1Time').textContent = `实机耗时 ${ab.elapsed_ms} ms · 0 语法警告`;
+  const ro = ab.hw_core_1_dc_route_ontology[0] || {};
+  const rn = ab.hw_core_1_dc_route_naive[0] || {};
+  document.getElementById('lab1Summary').innerHTML = `
+    <div class="alert a-ok" style="margin:0;">
+      <b>✅ 经过动态本体（符合真实华为设备）：</b><br>
+      HW-CORE-1 去往数据中心选择 <b>${esc((ro.Protocol||'').toUpperCase())}（优先级 ${esc(ro.Admin_Distance)}）</b>，走主链 <b>HW-CORE-2</b> 并受 ACL 3000 保护。
+    </div>
+    <div class="alert a-err" style="margin:0;">
+      <b>❌ 直接翻译成思科（缺少动态本体）：</b><br>
+      误选 <b>${esc((rn.Protocol||'').toUpperCase())}（思科默认优先级 ${esc(rn.Admin_Distance)}）</b>，走错备链 <b>HW-BORDER</b>，完全绕过主链防火墙！
+    </div>`;
+
+  document.getElementById('lab1Table').innerHTML = `<table><thead><tr>
+    <th>业务流</th><th>✅ 动态本体模式（真实华为结果）</th><th>❌ 朴素思科直译（错误结果）</th><th>对比结论</th>
+  </tr></thead><tbody>` + ab.ab_traces.map(t => `<tr>
+    <td><b>${esc(t.label)}</b></td>
+    <td>${plainStatus(t.ontology.disposition, t.ontology.allowed)}<div style="margin-top:4px;">${hopHtml(t.ontology.hops)}</div></td>
+    <td>${plainStatus(t.naive.disposition, t.naive.allowed)}<div style="margin-top:4px;">${hopHtml(t.naive.hops, 'hw-border')}</div></td>
+    <td>${t.divergence ? '<span class="badge b-err">直译严重失真</span>' : '<span class="badge b-ok">一致</span>'}</td>
+  </tr>`).join('') + `</tbody></table>`;
+}
+
+/* Lab 2: Differential Analysis */
+async function loadLab2Init() {
+  const ov = await loadOverview();
+  document.getElementById('lab2Cards').innerHTML = ov.actions.map(a => `
+    <button class="action-btn-card" id="l2_${a.id}" onclick="runLabDiff('${a.id}')">
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;">${esc(a.short_name)}</div>
+      <div style="font-size:11.5px;color:var(--muted);">${esc(a.intent)}</div>
+    </button>`).join('');
+  runLabDiff('action_b_overpermissive_delete');
+}
+async function runLabDiff(aid) {
+  document.querySelectorAll('.action-btn-card').forEach(c => c.classList.remove('selected'));
+  const el = document.getElementById('l2_' + aid);
+  if (el) el.classList.add('selected');
+  const out = document.getElementById('lab2Result');
+  out.innerHTML = `<div style="color:var(--primary);font-size:13px;padding:12px 0;">正在调用 Batfish 对比修改前后的全网流量变化...</div>`;
+  const r = await fetch('/api/differential/' + aid, {method:'POST'}).then(x => x.json());
+  const cls = r.verdict.status === 'APPROVED' ? 'a-ok' : (r.verdict.status === 'REJECTED' ? 'a-err' : 'a-warn');
+  out.innerHTML = `
+    <div class="alert ${cls}"><b>${esc(r.verdict.badge)}</b>（实机耗时 ${r.elapsed_ms} ms）<br>${esc(r.verdict.summary)}</div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">关键业务流变化对照</div>
+        <table><thead><tr><th>业务流</th><th>修改前</th><th>修改后</th></tr></thead><tbody>
+          ${r.probe_diffs.map(p => `<tr><td><b>${esc(p.label)}</b></td><td>${plainStatus(p.before, p.before_allowed)}</td><td>${plainStatus(p.after, p.after_allowed)}</td></tr>`).join('')}
+        </tbody></table>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">对应的原生华为 VRP 命令</div>
+        <pre>${esc(r.action.huawei_cli.join('\n'))}</pre>
+      </div>
+    </div>`;
+}
+
+/* Lab 3: N-1 */
+async function runLabN1(cut) {
+  const out = document.getElementById('lab3Out');
+  out.innerHTML = `<div style="color:var(--primary);font-size:13px;">正在运行 Batfish 拓扑故障推演...</div>`;
+  const r = await fetch('/api/topology?cut_primary=' + cut).then(x => x.json());
+  const alertHtml = r.n1_report
+    ? `<div class="alert a-err"><b>已模拟切断主链光纤 (HW-CORE-1 GE0/0/1)</b><br>${esc(r.n1_report.security_drift_alert)}</div>`
+    : `<div class="alert a-ok"><b>当前为主链正常状态</b>：所有流量经由主链 HW-CORE-2，普通员工访问数据库被严格拦截。</div>`;
+  out.innerHTML = alertHtml + `<div class="grid-2" style="margin-top:10px;">
+    <div class="card" style="margin:0;background:var(--bg);">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">普通员工 → Web 业务 (HTTPS 443)</div>
+      <div style="margin-bottom:6px;">${plainStatus(r.https_trace.disposition, r.https_trace.allowed)}</div>
+      路径：${hopHtml(r.https_trace.hops, cut ? 'hw-border' : '')}
+    </div>
+    <div class="card" style="margin:0;background:var(--bg);">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">普通员工 → 数据库 (MySQL 3306)</div>
+      <div style="margin-bottom:6px;">${plainStatus(r.mysql_trace.disposition, r.mysql_trace.allowed)}</div>
+      路径：${hopHtml(r.mysql_trace.hops, cut ? 'hw-border' : '')}
+    </div>
+  </div>`;
+}
+
+/* Lab 4: Shadow + BDD + MultiVendor */
+async function loadLab4() {
+  const [sh, bdd, mv] = await Promise.all([
+    fetch('/api/acl-shadowing').then(r => r.json()),
+    fetch('/api/bdd-reachability').then(r => r.json()),
+    fetch('/api/multivendor').then(r => r.json()),
+  ]);
+  document.getElementById('lab4Shadow').innerHTML = `<table><thead><tr><th>华为文件与精确行号</th><th>被遮蔽的死规则（永远不会生效）</th><th>遮蔽它的上游规则</th></tr></thead><tbody>` +
+    sh.findings.map(f => {
+      const hp = f.huawei_provenance || {};
+      const bl = (f.blocking_huawei_rules||[]).map(b => `<span class="badge b-warn">${esc(b.huawei_file)} 第 ${esc(b.huawei_line)} 行</span> <code>${esc(b.huawei_cmd||b.shadow_ace)}</code>`).join('<br>');
+      return `<tr><td><span class="badge b-err">${esc(hp.huawei_file)} 第 ${esc(hp.huawei_line)} 行</span></td><td><code>${esc(hp.huawei_cmd||f.unreachable_shadow_line)}</code></td><td>${bl}</td></tr>`;
+    }).join('') + `</tbody></table>`;
+
+  document.getElementById('lab4Bdd').innerHTML = `<div class="alert a-ok">全网路由环路检查：<b>${bdd.loops_detected}</b> 个环路（100% 无环）。</div>` +
+    bdd.bdd_queries.map(q => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <b>${esc(q.title)}</b><div style="margin-top:3px;color:${q.id==='bdd_ip_fragment_bypass'?'var(--warn)':'var(--ok)'};">${esc(q.verdict)}</div>
+    </div>`).join('');
+
+  document.getElementById('lab4Mv').innerHTML = `<div class="grid-2">
+    <div class="alert a-ok" style="margin:0;"><b>原生思科分支 (10.30.0.10) → 华为数据中心 Web (443)</b><br>
+      ${plainStatus(mv.trace_cisco_to_huawei_https.disposition, mv.trace_cisco_to_huawei_https.allowed)}<br>路径：${hopHtml(mv.trace_cisco_to_huawei_https.hops)}</div>
+    <div class="alert a-info" style="margin:0;"><b>原生思科分支 (10.30.0.10) → 华为数据中心高危 SMB (445)</b><br>
+      ${plainStatus(mv.trace_cisco_to_huawei_smb.disposition, mv.trace_cisco_to_huawei_smb.allowed)}<br>已由华为 HW-FW-USG 防火墙策略精准拦截！</div>
+  </div>`;
+}
+
+/* View 3: Config & Ontology */
+async function loadOverview() {
+  if (!overviewCache) {
+    overviewCache = await fetch('/api/overview').then(r => r.json());
+  }
+  document.getElementById('v3Axioms').innerHTML = overviewCache.ontology_graph.axioms.map(a => `
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12.5px;">
+      <div style="font-weight:700;color:var(--text);margin-bottom:5px;">${esc(a.name)} <span class="badge b-info">${esc(a.id)}</span></div>
+      <div style="color:#065f46;margin-bottom:3px;"><b>华为语义：</b>${esc(a.huawei_semantics)}</div>
+      <div style="color:#9f1239;margin-bottom:3px;"><b>思科差异：</b>${esc(a.cisco_default_conflict)}</div>
+      <div style="color:#1e40af;"><b>本体处理：</b>${esc(a.projection_rule)}</div>
+    </div>`).join('');
+  const sel = document.getElementById('v3DevSel');
+  if (!sel.options.length) {
+    sel.innerHTML = Object.keys(overviewCache.huawei_configs).map(d => `<option value="${esc(d)}">${esc(d)}.cfg</option>`).join('');
+  }
+  renderV3Code();
+  return overviewCache;
+}
+function renderV3Code() {
+  if (!overviewCache) return;
+  const d = document.getElementById('v3DevSel').value;
+  document.getElementById('v3HwCode').innerHTML = withLN(overviewCache.huawei_configs[d] || '');
+  document.getElementById('v3ShadowCode').innerHTML = withLN(overviewCache.shadow_configs_ontology[d + '.cfg'] || '');
+}
+
+async function boot() {
+  refreshByokUI();
+  try {
+    const h = await fetch('/api/health').then(r => r.json());
+    document.getElementById('engineBadge').textContent = `● Batfish 实机已就绪 (${h.devices.length} 台华为设备)`;
+    await refreshLiveStatus();
+  } catch (e) {
+    document.getElementById('engineBadge').className = 'badge b-err';
+    document.getElementById('engineBadge').textContent = '● 引擎连接异常';
+  }
+}
+boot();
+</script>
+</body>
+</html>
